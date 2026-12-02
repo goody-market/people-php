@@ -6,12 +6,14 @@ namespace Oki\People;
 
 use Oki\People\Events\IdentityEvents;
 use Oki\People\Identity\Tickets;
+use Oki\People\Http\Bearer;
 use Oki\People\Http\Transport;
 use Oki\People\Keys\KeySet;
 use Oki\People\OAuth\Authorization;
 use Oki\People\OAuth\ClientCredentials;
 use Oki\People\Profiles\Profiles;
 use Oki\People\Regions\Regions;
+use Oki\People\Relationships\RelationshipTypes;
 use Oki\People\Support\Remembered;
 use Oki\People\Tokens\AccessTokenVerifier;
 use Oki\People\Tokens\IdTokenVerifier;
@@ -118,6 +120,12 @@ final class People
     public function profiles(): Profiles
     {
         return new Profiles($this->config->issuer(), $this->http);
+    }
+
+    /** The ways two people can be related. On no credential. */
+    public function relationshipTypes(): RelationshipTypes
+    {
+        return new RelationshipTypes($this->config->issuer(), $this->http);
     }
 
     /** Countries and what is inside them, for an address form. On no credential. */
