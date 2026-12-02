@@ -6,11 +6,15 @@ namespace Oki\People;
 
 use Oki\People\Events\IdentityEvents;
 use Oki\People\Identity\Tickets;
+use Oki\People\Http\Bearer;
 use Oki\People\Http\Transport;
 use Oki\People\Keys\KeySet;
 use Oki\People\OAuth\Authorization;
 use Oki\People\OAuth\ClientCredentials;
 use Oki\People\Profiles\Profiles;
+use Oki\People\Regions\Regions;
+use Oki\People\Relationships\ManagedRelationships;
+use Oki\People\Relationships\RelationshipTypes;
 use Oki\People\Support\Remembered;
 use Oki\People\Tokens\AccessTokenVerifier;
 use Oki\People\Tokens\IdTokenVerifier;
@@ -117,6 +121,28 @@ final class People
     public function profiles(): Profiles
     {
         return new Profiles($this->config->issuer(), $this->http);
+    }
+
+    /**
+     * Anybody's relationships, on the key People issued to this service.
+     *
+     * @param  string|null  $actingFor  The People account id of the person this read is for, so People's access log still names a human.
+     */
+    public function relationships(?string $actingFor = null): ManagedRelationships
+    {
+        return new ManagedRelationships($this->config->issuer(), $this->http, Bearer::system($this->config->apiKey()), $actingFor);
+    }
+
+    /** The ways two people can be related. On no credential. */
+    public function relationshipTypes(): RelationshipTypes
+    {
+        return new RelationshipTypes($this->config->issuer(), $this->http);
+    }
+
+    /** Countries and what is inside them, for an address form. On no credential. */
+    public function regions(): Regions
+    {
+        return new Regions($this->config->issuer(), $this->http);
     }
 
     /** People's discovery document. */

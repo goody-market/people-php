@@ -13,6 +13,8 @@ use Oki\People\Exceptions\PeopleUnreachable;
 use Oki\People\Http\Bearer;
 use Oki\People\Http\Transport;
 use Oki\People\Register\Register;
+use Oki\People\Relationships\ManagedRelationships;
+use Oki\People\Relationships\MyRelationships;
 use Oki\People\Support\Payload;
 
 /**
@@ -69,5 +71,21 @@ final readonly class Caller
     public function passwords(): Passwords
     {
         return new Passwords($this->issuer, $this->http, $this->bearer);
+    }
+
+    /** Their own ties, and the ties of the people they keep. */
+    public function relationships(): MyRelationships
+    {
+        return new MyRelationships($this->issuer, $this->http, $this->bearer);
+    }
+
+    /**
+     * Anybody's relationships, where this person holds `relationships.manage.all`.
+     *
+     * A service reading on its own key uses `$people->relationships()` instead.
+     */
+    public function managedRelationships(): ManagedRelationships
+    {
+        return new ManagedRelationships($this->issuer, $this->http, $this->bearer);
     }
 }

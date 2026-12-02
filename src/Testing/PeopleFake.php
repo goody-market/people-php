@@ -62,10 +62,10 @@ final class PeopleFake implements ClientInterface
     }
 
     /** The SDK, configured as this fake's client and talking only to it. */
-    public function people(CacheInterface $cache, ClockInterface $clock, RequestFactoryInterface $requests, ?string $clientSecret = 'client-secret'): People
+    public function people(CacheInterface $cache, ClockInterface $clock, RequestFactoryInterface $requests, ?string $clientSecret = 'client-secret', ?string $apiKey = 'pk_fake0000.key'): People
     {
         return new People(
-            new Config(issuer: $this->issuer, clientId: $this->clientId, clientSecret: $clientSecret, audience: $this->audience),
+            new Config(issuer: $this->issuer, clientId: $this->clientId, clientSecret: $clientSecret, audience: $this->audience, apiKey: $apiKey),
             $this,
             $requests,
             $this->factory,
@@ -113,6 +113,121 @@ final class PeopleFake implements ClientInterface
         $this->answers[$path] = [$status, $body];
 
         return $this;
+    }
+
+    /**
+     * Publishes the relationship types.
+     *
+     * @param  list<array<string, mixed>>  $types  See `relationshipType()`.
+     */
+    public function relationshipTypes(array $types): self
+    {
+        return $this->on('/v1/relationship-types', ['data' => $types]);
+    }
+
+    /**
+     * Answers somebody's ties: the caller's own where no person is named, that person's on the manage route otherwise.
+     *
+     * @param  list<array<string, mixed>>  $ties  See `relationship()`.
+     * @param  string|null  $next  The cursor of the page after this one.
+     */
+    public function relationships(array $ties, ?string $person = null, ?string $next = null): self
+    {
+        return $this->on(
+            $person === null ? '/v1/my/relationships' : '/v1/manage/people/'.rawurlencode($person).'/relationships',
+            ['data' => $ties, 'meta' => ['next_cursor' => $next]],
+        );
+    }
+
+    /**
+     * Answers who somebody reaches: the caller's own network where no person is named.
+     *
+     * @param  list<array<string, mixed>>  $reached  Each `['person' => personSummary(), 'degree' => 1, 'through' => relationship()]`.
+     */
+    public function network(array $reached, ?string $person = null): self
+    {
+        return $this->on($person === null ? '/v1/my/network' : '/v1/manage/people/'.rawurlencode($person).'/network', ['data' => $reached]);
+    }
+
+    /**
+     * Answers the region list, whatever parent is asked for.
+     *
+     * @param  list<array<string, mixed>>  $regions  See `region()`.
+     */
+    public function regions(array $regions): self
+    {
+        return $this->on('/v1/regions', ['data' => $regions]);
+    }
+
+    /**
+     * Answers the ladder a region's country asks for.
+     *
+     * @param  list<array<string, mixed>>  $levels  Each `['position' => 1, 'type' => 'state', 'name' => 'State', 'expected' => true]`.
+     */
+    public function levels(string $region, array $levels): self
+    {
+        return $this->on('/v1/regions/'.rawurlencode($region).'/levels', ['data' => $levels]);
+    }
+
+    /**
+     * A relationship type as People publishes it.
+     *
+     * @param  array<string, mixed>  $overrides
+     * @return array<string, mixed>
+     */
+    public static function relationshipType(array $overrides = []): array
+    {
+        return [...['id' => 'type-1', 'name' => 'Parent', 'slug' => 'parent', 'category' => 'family', 'is_symmetric' => false, 'inverse' => 'child'], ...$overrides];
+    }
+
+    /**
+     * A person as People names them inside another payload.
+     *
+     * @param  array<string, mixed>  $overrides
+     * @return array<string, mixed>
+     */
+    public static function personSummary(array $overrides = []): array
+    {
+        return [...['id' => 'person-1', 'first_name' => 'Ada', 'other_name' => null, 'last_name' => 'Lovelace', 'name' => 'Ada Lovelace', 'initials' => 'AL', 'username' => null, 'gender' => null, 'avatar_url' => null, 'user' => ['id' => null]], ...$overrides];
+    }
+
+    /**
+     * A relationship as People publishes it.
+     *
+     * @param  array<string, mixed>  $overrides
+     * @return array<string, mixed>
+     */
+    public static function relationship(array $overrides = []): array
+    {
+        return [...[
+            'id' => 'tie-1',
+            'subject' => ['type' => 'person', 'id' => 'person-1', 'person' => self::personSummary()],
+            'object' => ['type' => 'person', 'id' => 'person-2', 'person' => self::personSummary(['id' => 'person-2', 'name' => 'Bisi Lovelace'])],
+            'type' => 'parent',
+            'relationship_type' => self::relationshipType(),
+            'status' => 'approved',
+            'source' => 'admin',
+            'confidence' => 90,
+            'is_asserted' => true,
+            'is_next_of_kin' => false,
+            'is_emergency_contact' => false,
+            'is_current' => true,
+            'started_on' => null,
+            'ended_on' => null,
+            'answered_at' => null,
+            'created_at' => '2026-01-04T09:00:00+00:00',
+        ], ...$overrides];
+    }
+
+    /**
+     * A region as People publishes it.
+     *
+     * @param  array<string, mixed>  $overrides
+     * @return array<string, mixed>
+     */
+    public static function region(array $overrides = []): array
+    {
+        return [...['id' => 'ng', 'name' => 'Nigeria', 'type' => 'country', 'type_name' => 'Country', 'parent_id' => null], ...$overrides];
     }
 
     public function sendRequest(RequestInterface $request): ResponseInterface
