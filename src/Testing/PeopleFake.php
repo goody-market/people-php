@@ -115,6 +115,67 @@ final class PeopleFake implements ClientInterface
         return $this;
     }
 
+    /**
+     * A relationship type as People publishes it.
+     *
+     * @param  array<string, mixed>  $overrides
+     * @return array<string, mixed>
+     */
+    public static function relationshipType(array $overrides = []): array
+    {
+        return [...['id' => 'type-1', 'name' => 'Parent', 'slug' => 'parent', 'category' => 'family', 'is_symmetric' => false, 'inverse' => 'child'], ...$overrides];
+    }
+
+    /**
+     * A person as People names them inside another payload.
+     *
+     * @param  array<string, mixed>  $overrides
+     * @return array<string, mixed>
+     */
+    public static function personSummary(array $overrides = []): array
+    {
+        return [...['id' => 'person-1', 'first_name' => 'Ada', 'other_name' => null, 'last_name' => 'Lovelace', 'name' => 'Ada Lovelace', 'initials' => 'AL', 'username' => null, 'gender' => null, 'avatar_url' => null, 'user' => ['id' => null]], ...$overrides];
+    }
+
+    /**
+     * A relationship as People publishes it.
+     *
+     * @param  array<string, mixed>  $overrides
+     * @return array<string, mixed>
+     */
+    public static function relationship(array $overrides = []): array
+    {
+        return [...[
+            'id' => 'tie-1',
+            'subject' => ['type' => 'person', 'id' => 'person-1', 'person' => self::personSummary()],
+            'object' => ['type' => 'person', 'id' => 'person-2', 'person' => self::personSummary(['id' => 'person-2', 'name' => 'Bisi Lovelace'])],
+            'type' => 'parent',
+            'relationship_type' => self::relationshipType(),
+            'status' => 'approved',
+            'source' => 'admin',
+            'confidence' => 90,
+            'is_asserted' => true,
+            'is_next_of_kin' => false,
+            'is_emergency_contact' => false,
+            'is_current' => true,
+            'started_on' => null,
+            'ended_on' => null,
+            'answered_at' => null,
+            'created_at' => '2026-01-04T09:00:00+00:00',
+        ], ...$overrides];
+    }
+
+    /**
+     * A region as People publishes it.
+     *
+     * @param  array<string, mixed>  $overrides
+     * @return array<string, mixed>
+     */
+    public static function region(array $overrides = []): array
+    {
+        return [...['id' => 'ng', 'name' => 'Nigeria', 'type' => 'country', 'type_name' => 'Country', 'parent_id' => null], ...$overrides];
+    }
+
     public function sendRequest(RequestInterface $request): ResponseInterface
     {
         $this->sent[] = $request;
