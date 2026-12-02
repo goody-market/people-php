@@ -43,7 +43,7 @@ final readonly class Passwords
      * usable once, until they choose their own.
      *
      * @param  string  $account  The account id — People's user id, never a handle.
-     * @param  string  $code  The one-time code `sendCode()` sent the caller.
+     * @param  string  $code  The one-time code `sendCode()` sent the caller. People requires it: there is no way to set a password without one.
      *
      * @throws PeopleRefused when the code is spent, or the caller may not set that password.
      * @throws PeopleUnreachable

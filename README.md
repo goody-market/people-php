@@ -180,9 +180,9 @@ credentials are not interchangeable:
 
 | On | Reach it with | What it does |
 | --- | --- | --- |
-| The key People issued to this service | `$people->tickets()` | What this service does as itself |
+| The key People issued to this service | `$people->tickets()`, `$people->relationships()` | What this service does as itself |
 | The access token the caller presented | `$people->caller($token)` | Exactly what People allows *them* |
-| Nothing | `$people->profiles()` | What somebody shows the world |
+| Nothing | `$people->profiles()`, `$people->relationshipTypes()`, `$people->regions()` | What anybody may read |
 
 A key that could act as a person is how a key ends up doing something as one, so a
 capability holding one cannot reach the other.
@@ -248,13 +248,79 @@ $set->mustChange;
 ```
 
 The code is sent to the caller even when the password being set is somebody else's:
-an administrator proves it is them, then acts.
+an administrator proves it is them, then acts. People will not set a password without
+one, so `set()` always takes it.
 
-### On nothing: a public profile
+#### Their relationships
+
+```php
+$mine = $caller->relationships();
+
+$mine->all();                                        // every tie, however many pages
+$mine->page(perPage: 20, cursor: $previous->next);   // or one page at a time
+$mine->claim($personId, $otherId, 'parent', ['is_next_of_kin' => true]);
+$mine->suggestions();                                // ties nobody asserted, put to them
+$mine->network(Category::Family, depth: 2);          // who they reach, and how far away
+$mine->answer($tieId, Answer::Confirmed, 'Yes.');
+```
+
+A tie waits for the other side to answer. Whoever claimed it can only take it back
+(`Answer::Retracted`); everybody else can only confirm or deny it. People refuses a
+claim about anybody the caller does not keep.
+
+### Anybody's relationships
+
+Reading or writing another person's ties is an administrative act. People allows it to
+a person holding `relationships.manage.all`, or to a service whose key names that
+ability. The two are never mixed: reach it on the credential you have.
+
+```php
+// As this service, on its key. Say who it is for, so People's log names a human.
+$managed = $people->relationships(actingFor: $staffAccountId);
+
+// As a person who holds the permission, on their own token.
+$managed = $people->caller($accessToken)->managedRelationships();
+```
+
+```php
+$managed->of($personId, Purpose::Welfare);             // every tie, however many pages
+$managed->page($personId, Purpose::Welfare, perPage: 50, cursor: $previous->next);
+$managed->network($personId, Purpose::Emergency, Category::Family, depth: 2);
+$managed->assert($personId, $otherId, 'guardian', ['evidence_type' => 'document', 'evidence_id' => $documentId]);
+$managed->retract($personId, $tieId);
+```
+
+Every read names a **purpose** (`welfare`, `emergency`, `investigation`, `recruitment`
+or `support`), and People writes it to an access log. A tie written with `assert()`
+settles on arrival. `retract()` takes a tie out of every read but keeps the claim in
+People's ledger, so a decision made while it stood can still be explained.
+
+A `Relationship` carries `status` and `source`: act on a tie that is `approved`, not one
+that is `pending`.
+
+### On nothing: what anybody may read
 
 ```php
 $people->profiles()->of('ada')?->name;   // null where nobody holds the handle
 ```
+
+```php
+foreach ($people->relationshipTypes()->all() as $type) {
+    $type->slug;       // what a tie is claimed with: 'parent'
+    $type->inverse;    // what it is called from the other side: 'child'
+}
+```
+
+```php
+$people->regions()->options();                           // countries
+$people->regions()->options($countryId, search: 'Enu');  // what is inside one, narrowed by name
+$people->regions()->levels($anyRegionId);                // what its country asks addresses for, in order
+```
+
+An address form asks a rung at a time, and a country decides the rungs: Nigeria has a
+local government area, England has a county. Nothing is cached here; keep what comes
+back, since the tree changes about as often as a country does. `levels()` answers empty
+for a region People does not know.
 
 ### When People says no
 
@@ -266,7 +332,7 @@ Every call throws, and which one it throws is the answer:
 | `PeopleUnreachable` | People could not be asked, or said nothing usable. Worth asking again |
 
 Where **not there** is an answer rather than a failure — a lapsed ticket, a handle
-nobody holds, a contact recorded against nobody — the call answers null or an empty
+nobody holds, a contact recorded against nobody, a region People does not know — the call answers null or an empty
 result instead. A refusal is never flattened into one.
 
 Retrying is the HTTP client's: this SDK sends each call once and says what happened.
@@ -288,6 +354,10 @@ Everything above is plain OpenID Connect and REST:
 | Who a token is | `GET {issuer}/v1/me` |
 | The record | `GET/POST {issuer}/v1/people`, `GET {issuer}/v1/people/lookup`, `POST {issuer}/v1/manage/people/duplicates/merge` |
 | A public profile | `GET {issuer}/v1/profiles/{username}` |
+| Relationship types | `GET {issuer}/v1/relationship-types` |
+| Regions | `GET {issuer}/v1/regions`, `GET {issuer}/v1/regions/{region}/levels` |
+| The caller's relationships | `{issuer}/v1/my/relationships` (`/suggestions`, `/{relationship}/answer`), `GET {issuer}/v1/my/network` |
+| Anybody's relationships | `{issuer}/v1/manage/people/{person}/relationships` (`GET`, `POST`, `DELETE …/{relationship}`), `GET …/{person}/network`, on the service key with an `X-Acting-For` account id, or on a manager's token |
 | The caller's own | `{issuer}/v1/my/contacts`, `PATCH {issuer}/v1/my/profile`, `POST {issuer}/v1/my/password/code` |
 | Setting a password | `PUT {issuer}/v1/manage/users/{user}/password` |
 
