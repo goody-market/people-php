@@ -11,6 +11,7 @@ use Oki\People\Keys\KeySet;
 use Oki\People\OAuth\Authorization;
 use Oki\People\OAuth\ClientCredentials;
 use Oki\People\Profiles\Profiles;
+use Oki\People\Regions\Regions;
 use Oki\People\Support\Remembered;
 use Oki\People\Tokens\AccessTokenVerifier;
 use Oki\People\Tokens\IdTokenVerifier;
@@ -117,6 +118,12 @@ final class People
     public function profiles(): Profiles
     {
         return new Profiles($this->config->issuer(), $this->http);
+    }
+
+    /** Countries and what is inside them, for an address form. On no credential. */
+    public function regions(): Regions
+    {
+        return new Regions($this->config->issuer(), $this->http);
     }
 
     /** People's discovery document. */

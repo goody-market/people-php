@@ -96,6 +96,18 @@ final class Payload
     }
 
     /**
+     * A whole number, or null where there is none to read.
+     *
+     * @param  array<string, mixed>  $row
+     */
+    public static function whole(array $row, string $field): ?int
+    {
+        $value = $row[$field] ?? null;
+
+        return is_int($value) ? $value : null;
+    }
+
+    /**
      * A moment, or null where there is none to read.
      *
      * @param  array<string, mixed>  $row

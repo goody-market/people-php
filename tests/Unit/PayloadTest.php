@@ -24,3 +24,9 @@ it('reads a field only where there is one to read', function () {
         ->and(Payload::moment(['at' => 'never'], 'at'))->toBeNull()
         ->and(Payload::words(['roles' => 'member'], 'roles'))->toBe([]);
 });
+
+it('reads a whole number only where there is one', function () {
+    expect(Payload::whole(['position' => 2], 'position'))->toBe(2)
+        ->and(Payload::whole(['position' => '2'], 'position'))->toBeNull()
+        ->and(Payload::whole([], 'position'))->toBeNull();
+});
