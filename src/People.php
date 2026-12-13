@@ -11,6 +11,7 @@ use Oki\People\Http\Transport;
 use Oki\People\Keys\KeySet;
 use Oki\People\OAuth\Authorization;
 use Oki\People\OAuth\ClientCredentials;
+use Oki\People\Profiles\ManagedProfiles;
 use Oki\People\Profiles\Profiles;
 use Oki\People\Regions\Regions;
 use Oki\People\Relationships\ManagedRelationships;
@@ -131,6 +132,16 @@ final class People
     public function relationships(?string $actingFor = null): ManagedRelationships
     {
         return new ManagedRelationships($this->config->issuer(), $this->http, Bearer::system($this->config->apiKey()), $actingFor);
+    }
+
+    /**
+     * The profile of somebody a client keeps a register of, on the key People issued to this service.
+     *
+     * @param  string|null  $actingFor  The People account id of the person doing this, so People's log still names a human.
+     */
+    public function managedProfiles(?string $actingFor = null): ManagedProfiles
+    {
+        return new ManagedProfiles($this->config->issuer(), $this->http, Bearer::system($this->config->apiKey()), $actingFor);
     }
 
     /** The ways two people can be related. On no credential. */
