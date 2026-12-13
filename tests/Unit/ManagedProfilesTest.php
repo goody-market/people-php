@@ -73,6 +73,16 @@ it('sends a picture as one file in a multipart form', function () {
         ->toContain("Content-Type: image/png\r\n\r\nPNGBYTES\r\n--people-");
 });
 
+it('answers the photo it added', function () {
+    [$fake, $people] = profiles_fake();
+    $fake->profile('person-1', ['photo' => PeopleFake::photo()]);
+
+    $managed = $people->managedProfiles();
+
+    expect($managed->uploadPicture('person-1', 'PNGBYTES', 'a.png', 'image/png')->photo?->id)->toBe('photo-1')
+        ->and($managed->of('person-1')->photo)->not->toBeNull();
+});
+
 it('takes a picture away', function () {
     [$fake, $people] = profiles_fake();
     $fake->profile('person-1');

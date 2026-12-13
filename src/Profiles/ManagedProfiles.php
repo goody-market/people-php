@@ -50,10 +50,14 @@ final readonly class ManagedProfiles
     }
 
     /**
+     * Add a photo to their library. The answer carries it as `photo`; it becomes
+     * their primary only where they have none, and nothing already held is
+     * replaced.
+     *
      * @param  string  $contents  The file's bytes.
      * @param  string  $type  `image/jpeg`, `image/png` or `image/webp`.
      *
-     * @throws PeopleRefused when People will not take the file, or the person keeps a picture of their own (422).
+     * @throws PeopleRefused when People will not take the file.
      * @throws PeopleUnreachable
      */
     public function uploadPicture(string $person, string $contents, string $filename, string $type): ManagedProfile
@@ -62,7 +66,10 @@ final readonly class ManagedProfiles
     }
 
     /**
-     * @throws PeopleRefused when the picture is the person's own to keep (422).
+     * @deprecated People keeps every photo a service did not take itself, and
+     * refuses this.
+     *
+     * @throws PeopleRefused (422).
      * @throws PeopleUnreachable
      */
     public function removePicture(string $person): ManagedProfile

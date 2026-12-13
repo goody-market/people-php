@@ -242,6 +242,18 @@ $caller->profile()->removePicture();
 ```
 
 ```php
+$photos = $caller->photos();
+
+$photos->all();                                   // every photo, oldest first
+$added = $photos->upload($bytes, 'me.jpg', 'image/jpeg');
+$photos->makePrimary($added->id);
+$photos->delete($added->id);                      // the oldest left takes over a primary
+```
+
+People keeps every photo of a person and shows them by one, the primary. An upload here
+becomes primary only where they have none.
+
+```php
 $caller->passwords()->sendCode();                       // to the caller, always
 $set = $caller->passwords()->set($accountId, $code);    // the code proves it is them
 
@@ -282,13 +294,14 @@ $profiles = $people->managedProfiles(actingFor: $staffAccountId);
 $profile = $profiles->of($personId);
 $profile->selfManaged;                                  // theirs to keep: fill what is empty only
 $profiles->change($personId, ['last_name' => 'King']);
-$profiles->uploadPicture($personId, $bytes, 'ada.jpg', 'image/jpeg');
-$profiles->removePicture($personId);
+$added = $profiles->uploadPicture($personId, $bytes, 'ada.jpg', 'image/jpeg')->photo;
 ```
 
-Names, gender, date of birth and picture only; nothing anybody signs in with. A record with
+Names, gender, date of birth and photos only; nothing anybody signs in with. A record with
 an account, or one somebody keeps in their own list, is `selfManaged`: an empty field can be
-filled, and changing or clearing anything already there is a 422.
+filled, and changing or clearing anything already there is a 422. A photo is added to the
+person's library whoever keeps the record: `photo` is the one added, and it becomes their
+primary only where they have none. A service cannot list or delete a library.
 
 ### Anybody's relationships
 
@@ -380,8 +393,8 @@ Everything above is plain OpenID Connect and REST:
 | Regions | `GET {issuer}/v1/regions`, `GET {issuer}/v1/regions/{region}/levels` |
 | The caller's relationships | `{issuer}/v1/my/relationships` (`/suggestions`, `/{relationship}/answer`), `GET {issuer}/v1/my/network` |
 | Anybody's relationships | `{issuer}/v1/manage/people/{person}/relationships` (`GET`, `POST`, `DELETE …/{relationship}`), `GET …/{person}/network`, on the service key with an `X-Acting-For` account id, or on a manager's token |
-| Somebody in this service's register | `GET/PATCH {issuer}/v1/manage/identity/people/{person}`, `POST/DELETE …/avatar`, on a key naming `identity.profile` |
-| The caller's own | `{issuer}/v1/my/contacts`, `PATCH {issuer}/v1/my/profile`, `POST/DELETE {issuer}/v1/my/avatar`, `POST {issuer}/v1/my/password/code` |
+| Somebody in this service's register | `GET/PATCH {issuer}/v1/manage/identity/people/{person}`, `POST …/avatar`, on a key naming `identity.profile` |
+| The caller's own | `{issuer}/v1/my/contacts`, `PATCH {issuer}/v1/my/profile`, `POST/DELETE {issuer}/v1/my/avatar`, `{issuer}/v1/my/photos` (`GET`, `POST`, `PUT …/{photo}/primary`, `DELETE …/{photo}`), `POST {issuer}/v1/my/password/code` |
 | Setting a password | `PUT {issuer}/v1/manage/users/{user}/password` |
 
 ## Versioning
