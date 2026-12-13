@@ -183,6 +183,37 @@ final class PeopleFake implements ClientInterface
     }
 
     /**
+     * Answers the caller's own photo library, and the calls that change it.
+     *
+     * @param  list<array<string, mixed>>  $photos  See `photo()`. An upload and a change of primary answer the first.
+     */
+    public function photos(array $photos = []): self
+    {
+        $this->on('/v1/my/photos', ['data' => $photos]);
+
+        foreach ($photos as $photo) {
+            if (is_string($photo['id'] ?? null)) {
+                $at = '/v1/my/photos/'.rawurlencode($photo['id']);
+
+                $this->on($at, ['data' => $photo])->on($at.'/primary', ['data' => $photo]);
+            }
+        }
+
+        return $this;
+    }
+
+    /**
+     * A photo as People publishes it.
+     *
+     * @param  array<string, mixed>  $overrides
+     * @return array<string, mixed>
+     */
+    public static function photo(array $overrides = []): array
+    {
+        return [...['id' => 'photo-1', 'url' => 'https://media.example.com/photo-1.jpg', 'is_primary' => false, 'created_at' => '2026-01-04T09:00:00+00:00'], ...$overrides];
+    }
+
+    /**
      * A relationship type as People publishes it.
      *
      * @param  array<string, mixed>  $overrides

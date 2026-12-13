@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Oki\People;
 
 use Oki\People\Accounts\Account;
+use Oki\People\Accounts\MyPhotos;
 use Oki\People\Accounts\MyProfile;
 use Oki\People\Accounts\Passwords;
 use Oki\People\Contacts\Contacts;
@@ -65,6 +66,12 @@ final readonly class Caller
     public function profile(): MyProfile
     {
         return new MyProfile($this->issuer, $this->http, $this->bearer);
+    }
+
+    /** Every photo of them, and which one they are shown by. */
+    public function photos(): MyPhotos
+    {
+        return new MyPhotos($this->issuer, $this->http, $this->bearer);
     }
 
     /** One-time codes, and setting a password. */
