@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Oki\People\Profiles;
 
 use Oki\People\Exceptions\PeopleUnreachable;
+use Oki\People\Photos\Photo;
 use Oki\People\Register\Person;
 use Oki\People\Support\Payload;
 
@@ -15,10 +16,12 @@ final readonly class ManagedProfile
 {
     /**
      * @param  bool  $selfManaged  The record is somebody's own to keep: a client may fill what is empty and change nothing already there.
+     * @param  Photo|null  $photo  The photo just added, on an upload.
      */
     public function __construct(
         public Person $person,
         public bool $selfManaged,
+        public ?Photo $photo = null,
     ) {}
 
     /**
@@ -35,6 +38,12 @@ final readonly class ManagedProfile
         }
 
         // Read as somebody's own where People does not say.
-        return new self($person, Payload::flag($row, 'self_managed', true));
+        $photo = $row['photo'] ?? null;
+
+        return new self(
+            $person,
+            Payload::flag($row, 'self_managed', true),
+            is_array($photo) ? Photo::from(Payload::named($photo)) : null,
+        );
     }
 }
