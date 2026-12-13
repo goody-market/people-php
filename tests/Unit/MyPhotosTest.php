@@ -33,7 +33,6 @@ it('lists their photos on their own token', function () {
 it('adds, chooses and deletes', function () {
     [$fake, $people] = photos_fake();
     $fake->photos([PeopleFake::photo()]);
-    $fake->on('/v1/my/photos', ['data' => PeopleFake::photo()], 201);
     $mine = $people->caller('their-token')->photos();
 
     expect($mine->upload('PNGBYTES', 'me.png', 'image/png')->id)->toBe('photo-1')
