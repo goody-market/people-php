@@ -38,6 +38,9 @@ final class PeopleFake implements ClientInterface
     /** @var array<string, array{int, array<mixed>}> */
     private array $answers = [];
 
+    /** @var array<mixed>|null The photo an upload answers, beside the list its path answers otherwise. */
+    private ?array $uploaded = null;
+
     /** @var list<RequestInterface> */
     public array $sent = [];
 
@@ -111,6 +114,10 @@ final class PeopleFake implements ClientInterface
     public function on(string $path, array $body, int $status = 200): self
     {
         $this->answers[$path] = [$status, $body];
+
+        if ($path === '/v1/my/photos') {
+            $this->uploaded = null;
+        }
 
         return $this;
     }
@@ -190,6 +197,7 @@ final class PeopleFake implements ClientInterface
     public function photos(array $photos = []): self
     {
         $this->on('/v1/my/photos', ['data' => $photos]);
+        $this->uploaded = $photos[0] ?? null;
 
         foreach ($photos as $photo) {
             if (is_string($photo['id'] ?? null)) {
@@ -277,6 +285,12 @@ final class PeopleFake implements ClientInterface
     public function sendRequest(RequestInterface $request): ResponseInterface
     {
         $this->sent[] = $request;
+
+        if ($this->uploaded !== null && $request->getMethod() === 'POST' && $request->getUri()->getPath() === '/v1/my/photos') {
+            return $this->factory->createResponse(201)
+                ->withHeader('Content-Type', 'application/json')
+                ->withBody($this->factory->createStream((string) json_encode(['data' => $this->uploaded])));
+        }
 
         [$status, $body] = $this->answers[$request->getUri()->getPath()] ?? match ($request->getUri()->getPath()) {
             '/.well-known/openid-configuration' => [200, $this->discovery()],
