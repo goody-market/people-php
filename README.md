@@ -180,7 +180,7 @@ credentials are not interchangeable:
 
 | On | Reach it with | What it does |
 | --- | --- | --- |
-| The key People issued to this service | `$people->tickets()`, `$people->relationships()` | What this service does as itself |
+| The key People issued to this service | `$people->tickets()`, `$people->relationships()`, `$people->managedProfiles()` | What this service does as itself |
 | The access token the caller presented | `$people->caller($token)` | Exactly what People allows *them* |
 | Nothing | `$people->profiles()`, `$people->relationshipTypes()`, `$people->regions()` | What anybody may read |
 
@@ -237,6 +237,8 @@ $caller->contacts()->change($contactId, value: 'ada@example.org');
 $caller->contacts()->drop($contactId);
 
 $caller->profile()->change(['first_name' => 'Ada', 'username' => 'ada']);
+$caller->profile()->uploadPicture($bytes, 'me.jpg', 'image/jpeg');
+$caller->profile()->removePicture();
 ```
 
 ```php
@@ -267,6 +269,26 @@ $mine->answer($tieId, Answer::Confirmed, 'Yes.');
 A tie waits for the other side to answer. Whoever claimed it can only take it back
 (`Answer::Retracted`); everybody else can only confirm or deny it. People refuses a
 claim about anybody the caller does not keep.
+
+### As this service: profiles
+
+A service that keeps a register of people, such as a payroll or HR system, can keep the
+profile of somebody in it on a key that names `identity.profile`. Decide who of yours may
+do that before asking: People sees only the key.
+
+```php
+$profiles = $people->managedProfiles(actingFor: $staffAccountId);
+
+$profile = $profiles->of($personId);
+$profile->selfManaged;                                  // theirs to keep: fill what is empty only
+$profiles->change($personId, ['last_name' => 'King']);
+$profiles->uploadPicture($personId, $bytes, 'ada.jpg', 'image/jpeg');
+$profiles->removePicture($personId);
+```
+
+Names, gender, date of birth and picture only; nothing anybody signs in with. A record with
+an account, or one somebody keeps in their own list, is `selfManaged`: an empty field can be
+filled, and changing or clearing anything already there is a 422.
 
 ### Anybody's relationships
 
@@ -358,7 +380,8 @@ Everything above is plain OpenID Connect and REST:
 | Regions | `GET {issuer}/v1/regions`, `GET {issuer}/v1/regions/{region}/levels` |
 | The caller's relationships | `{issuer}/v1/my/relationships` (`/suggestions`, `/{relationship}/answer`), `GET {issuer}/v1/my/network` |
 | Anybody's relationships | `{issuer}/v1/manage/people/{person}/relationships` (`GET`, `POST`, `DELETE …/{relationship}`), `GET …/{person}/network`, on the service key with an `X-Acting-For` account id, or on a manager's token |
-| The caller's own | `{issuer}/v1/my/contacts`, `PATCH {issuer}/v1/my/profile`, `POST {issuer}/v1/my/password/code` |
+| Somebody in this service's register | `GET/PATCH {issuer}/v1/manage/identity/people/{person}`, `POST/DELETE …/avatar`, on a key naming `identity.profile` |
+| The caller's own | `{issuer}/v1/my/contacts`, `PATCH {issuer}/v1/my/profile`, `POST/DELETE {issuer}/v1/my/avatar`, `POST {issuer}/v1/my/password/code` |
 | Setting a password | `PUT {issuer}/v1/manage/users/{user}/password` |
 
 ## Versioning

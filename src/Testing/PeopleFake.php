@@ -170,6 +170,19 @@ final class PeopleFake implements ClientInterface
     }
 
     /**
+     * Answers one person's profile on the manage route, the picture's included.
+     *
+     * @param  array<string, mixed>  $overrides  Over `personSummary()`; `self_managed` is false unless said.
+     */
+    public function profile(string $person, array $overrides = [], int $status = 200): self
+    {
+        $at = '/v1/manage/identity/people/'.rawurlencode($person);
+        $body = ['data' => self::personSummary([...['id' => $person, 'self_managed' => false], ...$overrides])];
+
+        return $this->on($at, $body, $status)->on($at.'/avatar', $body, $status);
+    }
+
+    /**
      * A relationship type as People publishes it.
      *
      * @param  array<string, mixed>  $overrides

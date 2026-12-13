@@ -13,8 +13,8 @@ use Oki\People\Support\Payload;
 /**
  * The caller's own profile at People.
  *
- * Their name, their handle and their primary contacts, changed on their own
- * token. Nothing here can reach anybody else's.
+ * Their name, their handle, their primary contacts and their picture, changed
+ * on their own token. Nothing here can reach anybody else's.
  */
 final readonly class MyProfile
 {
@@ -36,6 +36,34 @@ final readonly class MyProfile
     {
         return Account::from(Payload::data(
             $this->http->json('PATCH', $this->issuer.'/v1/my/profile', $details, $this->caller->headers()),
+        ));
+    }
+
+    /**
+     * Replace their picture.
+     *
+     * @param  string  $contents  The file's bytes.
+     * @param  string  $type  Its media type, such as `image/png`.
+     *
+     * @throws PeopleRefused when People will not take the file.
+     * @throws PeopleUnreachable
+     */
+    public function uploadPicture(string $contents, string $filename, string $type): Account
+    {
+        return Account::from(Payload::data(
+            $this->http->upload($this->issuer.'/v1/my/avatar', 'photo', $contents, $filename, $type, $this->caller->headers()),
+        ));
+    }
+
+    /**
+     * Take their picture away.
+     *
+     * @throws PeopleRefused|PeopleUnreachable
+     */
+    public function removePicture(): Account
+    {
+        return Account::from(Payload::data(
+            $this->http->json('DELETE', $this->issuer.'/v1/my/avatar', [], $this->caller->headers()),
         ));
     }
 }
