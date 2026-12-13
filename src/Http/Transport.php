@@ -64,6 +64,30 @@ final readonly class Transport
     }
 
     /**
+     * One file, as a multipart form, for People's upload endpoints.
+     *
+     * @param  array<string, string>  $headers
+     * @return array<mixed>
+     *
+     * @throws PeopleUnreachable|PeopleRefused
+     */
+    public function upload(string $url, string $field, string $contents, string $filename, string $type, array $headers = []): array
+    {
+        $boundary = 'people-'.bin2hex(random_bytes(16));
+        // A quote or a line break in a name would end the header it sits in.
+        $filename = str_replace(['"', "\r", "\n"], '', $filename);
+        $type = str_replace(["\r", "\n"], '', $type);
+
+        $body = "--{$boundary}\r\n"
+            ."Content-Disposition: form-data; name=\"{$field}\"; filename=\"{$filename}\"\r\n"
+            ."Content-Type: {$type}\r\n\r\n"
+            .$contents
+            ."\r\n--{$boundary}--\r\n";
+
+        return $this->send('POST', $url, ['Content-Type' => 'multipart/form-data; boundary='.$boundary] + $headers, $body);
+    }
+
+    /**
      * @param  array<string, string>  $headers
      * @return array<mixed>
      */

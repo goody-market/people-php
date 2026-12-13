@@ -237,6 +237,8 @@ $caller->contacts()->change($contactId, value: 'ada@example.org');
 $caller->contacts()->drop($contactId);
 
 $caller->profile()->change(['first_name' => 'Ada', 'username' => 'ada']);
+$caller->profile()->uploadPicture($bytes, 'me.jpg', 'image/jpeg');
+$caller->profile()->removePicture();
 ```
 
 ```php
@@ -358,7 +360,7 @@ Everything above is plain OpenID Connect and REST:
 | Regions | `GET {issuer}/v1/regions`, `GET {issuer}/v1/regions/{region}/levels` |
 | The caller's relationships | `{issuer}/v1/my/relationships` (`/suggestions`, `/{relationship}/answer`), `GET {issuer}/v1/my/network` |
 | Anybody's relationships | `{issuer}/v1/manage/people/{person}/relationships` (`GET`, `POST`, `DELETE …/{relationship}`), `GET …/{person}/network`, on the service key with an `X-Acting-For` account id, or on a manager's token |
-| The caller's own | `{issuer}/v1/my/contacts`, `PATCH {issuer}/v1/my/profile`, `POST {issuer}/v1/my/password/code` |
+| The caller's own | `{issuer}/v1/my/contacts`, `PATCH {issuer}/v1/my/profile`, `POST/DELETE {issuer}/v1/my/avatar`, `POST {issuer}/v1/my/password/code` |
 | Setting a password | `PUT {issuer}/v1/manage/users/{user}/password` |
 
 ## Versioning
