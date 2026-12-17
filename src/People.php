@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Oki\People;
 
 use Oki\People\Events\IdentityEvents;
+use Oki\People\Identity\Aliases;
 use Oki\People\Identity\Tickets;
 use Oki\People\Http\Bearer;
 use Oki\People\Http\Transport;
@@ -116,6 +117,12 @@ final class People
     public function tickets(): Tickets
     {
         return new Tickets($this->config, $this->http);
+    }
+
+    /** What an account is typed as at sign-in inside a workspace, on the key People issued to this service. */
+    public function aliases(): Aliases
+    {
+        return new Aliases($this->config, $this->http);
     }
 
     /** What somebody shows the world under their handle. On no credential. */

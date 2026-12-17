@@ -180,7 +180,7 @@ credentials are not interchangeable:
 
 | On | Reach it with | What it does |
 | --- | --- | --- |
-| The key People issued to this service | `$people->tickets()`, `$people->relationships()`, `$people->managedProfiles()` | What this service does as itself |
+| The key People issued to this service | `$people->tickets()`, `$people->aliases()`, `$people->relationships()`, `$people->managedProfiles()` | What this service does as itself |
 | The access token the caller presented | `$people->caller($token)` | Exactly what People allows *them* |
 | Nothing | `$people->profiles()`, `$people->relationshipTypes()`, `$people->regions()` | What anybody may read |
 
@@ -208,6 +208,29 @@ $proof?->isProved();   // null: People has never heard of it, or it has run out
 $proof?->provedBy;     // the account that signed in with it
 $proof?->personId;
 ```
+
+### As this service: sign-in aliases
+
+A service that keeps IDs inside its own workspaces, such as an employee number, can have
+People accept them at sign-in, on a key that names `identity.alias`. An ID means something
+only inside one workspace, so it is held against the workspace, named by your own id for it
+(a slug can change).
+
+```php
+$set = $people->aliases()->replace($workspaceId, $accountId, ['633-022', '633022', '022']);
+
+$set->aliases;       // what People now holds for the account, trimmed and lowercased
+$set->skipped;       // forms another of your accounts already holds in that workspace
+$set->isComplete();  // nothing was skipped
+
+$people->aliases()->replace($workspaceId, $accountId, ['633-023', '633023', '023']); // a changed ID: the old forms stop matching
+$people->aliases()->remove($workspaceId, $accountId);                                // the seat is gone
+```
+
+`replace()` makes the forms exactly those given, so an empty list clears them. People
+knows nothing of how your IDs are written: send every form that should match. Up to 20
+forms of 64 characters each; a refused list is a 422. A key reads and changes only the
+rows it wrote, and a skipped form names nobody until its holder lets it go.
 
 ### As the caller: their own record
 
@@ -393,6 +416,7 @@ Everything above is plain OpenID Connect and REST:
 | Regions | `GET {issuer}/v1/regions`, `GET {issuer}/v1/regions/{region}/levels` |
 | The caller's relationships | `{issuer}/v1/my/relationships` (`/suggestions`, `/{relationship}/answer`), `GET {issuer}/v1/my/network` |
 | Anybody's relationships | `{issuer}/v1/manage/people/{person}/relationships` (`GET`, `POST`, `DELETE …/{relationship}`), `GET …/{person}/network`, on the service key with an `X-Acting-For` account id, or on a manager's token |
+| Sign-in aliases | `PUT`/`DELETE {issuer}/v1/manage/identity/workspaces/{workspace}/users/{user}/aliases` on a key naming `identity.alias` |
 | Somebody in this service's register | `GET/PATCH {issuer}/v1/manage/identity/people/{person}`, `POST …/avatar`, on a key naming `identity.profile` |
 | The caller's own | `{issuer}/v1/my/contacts`, `PATCH {issuer}/v1/my/profile`, `POST/DELETE {issuer}/v1/my/avatar`, `{issuer}/v1/my/photos` (`GET`, `POST`, `PUT …/{photo}/primary`, `DELETE …/{photo}`), `POST {issuer}/v1/my/password/code` |
 | Setting a password | `PUT {issuer}/v1/manage/users/{user}/password` |
