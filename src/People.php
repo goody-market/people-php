@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace Oki\People;
 
+use Oki\People\Accounts\OpenAccounts;
 use Oki\People\Events\IdentityEvents;
-use Oki\People\Identity\Aliases;
-use Oki\People\Identity\Tickets;
 use Oki\People\Http\Bearer;
 use Oki\People\Http\Transport;
+use Oki\People\Identity\Aliases;
+use Oki\People\Identity\Tickets;
 use Oki\People\Keys\KeySet;
 use Oki\People\OAuth\Authorization;
 use Oki\People\OAuth\ClientCredentials;
@@ -117,6 +118,12 @@ final class People
     public function tickets(): Tickets
     {
         return new Tickets($this->config, $this->http);
+    }
+
+    /** Accounts opened for people, on the key People issued to this service. */
+    public function accounts(): OpenAccounts
+    {
+        return new OpenAccounts($this->config, $this->http);
     }
 
     /** What an account is typed as at sign-in inside a workspace, on the key People issued to this service. */

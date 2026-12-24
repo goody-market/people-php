@@ -180,7 +180,7 @@ credentials are not interchangeable:
 
 | On | Reach it with | What it does |
 | --- | --- | --- |
-| The key People issued to this service | `$people->tickets()`, `$people->aliases()`, `$people->relationships()`, `$people->managedProfiles()` | What this service does as itself |
+| The key People issued to this service | `$people->tickets()`, `$people->accounts()`, `$people->aliases()`, `$people->relationships()`, `$people->managedProfiles()` | What this service does as itself |
 | The access token the caller presented | `$people->caller($token)` | Exactly what People allows *them* |
 | Nothing | `$people->profiles()`, `$people->relationshipTypes()`, `$people->regions()` | What anybody may read |
 
@@ -208,6 +208,22 @@ $proof?->isProved();   // null: People has never heard of it, or it has run out
 $proof?->provedBy;     // the account that signed in with it
 $proof?->personId;
 ```
+
+### As this service: opening an account
+
+An administrator is sent a code on their own token, then this service opens an account on
+its own key, naming them. The key needs `identity.accounts` and People checks the code
+against that administrator; whether they may ask is this service's call.
+
+```php
+$caller->passwords()->sendCode();                                        // to the administrator
+$opened = $people->accounts()->open($adminAccountId, $code, '+2348012345678');
+
+$opened->password;    // plain text, shown once. Hand it over and keep no copy
+$opened->mustChange;  // true: replaced at first sign-in
+```
+
+A contact whose person already holds an account is refused with a 409 and nothing is written.
 
 ### As this service: sign-in aliases
 
@@ -416,6 +432,7 @@ Everything above is plain OpenID Connect and REST:
 | Regions | `GET {issuer}/v1/regions`, `GET {issuer}/v1/regions/{region}/levels` |
 | The caller's relationships | `{issuer}/v1/my/relationships` (`/suggestions`, `/{relationship}/answer`), `GET {issuer}/v1/my/network` |
 | Anybody's relationships | `{issuer}/v1/manage/people/{person}/relationships` (`GET`, `POST`, `DELETE …/{relationship}`), `GET …/{person}/network`, on the service key with an `X-Acting-For` account id, or on a manager's token |
+| Open an account | `POST {issuer}/v1/manage/identity/accounts` on a key naming `identity.accounts` |
 | Sign-in aliases | `PUT`/`DELETE {issuer}/v1/manage/identity/workspaces/{workspace}/users/{user}/aliases` on a key naming `identity.alias` |
 | Somebody in this service's register | `GET/PATCH {issuer}/v1/manage/identity/people/{person}`, `POST …/avatar`, on a key naming `identity.profile` |
 | The caller's own | `{issuer}/v1/my/contacts`, `PATCH {issuer}/v1/my/profile`, `POST/DELETE {issuer}/v1/my/avatar`, `{issuer}/v1/my/photos` (`GET`, `POST`, `PUT …/{photo}/primary`, `DELETE …/{photo}`), `POST {issuer}/v1/my/password/code` |
